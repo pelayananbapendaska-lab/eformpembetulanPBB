@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>e-Form Mutasi/Pembetulan PBB — Kota Surakarta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #1B4332;
+            --primary-mid: #2D6A4F;
+            --primary-light: #40916C;
+            --primary-pale: #D8F3DC;
+            --accent: #C9952B;
+            --accent-hover: #B5851F;
+            --accent-light: #FDF3DC;
+            --bg: #F5F2EB;
+            --card: #FFFFFF;
+            --text: #1C1917;
+            --text-sec: #57534E;
+            --border: #E2DED5;
+            --error: #DC2626;
+            --success: #16A34A;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        /* Pola latar halus */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                radial-gradient(circle at 20% 20%, rgba(27,67,50,0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(201,149,43,0.04) 0%, transparent 50%),
+                repeating-linear-gradient(
+                    45deg,
+                    transparent,
+                    transparent 40px,
+                    rgba(27,67,50,0.008) 40px,
+                    rgba(27,67,50,0.008) 41px
+                );
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Header pemerintah */
+        .gov-header {
+            background: linear-gradient(135deg, var(--primary) 0%, #0F2E1F 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .gov-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(201,149,43,0.08) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+        .gov-header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-hover), var(--accent));
+        }
+
+        /* Kartu formulir */
+        .form-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.03);
+            transition: box-shadow 0.3s ease;
+        }
+        .form-card:hover {
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 12px 32px rgba(0,0,0,0.06);
+        }
+
+        /* Nomor langkah */
+        .step-num {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+        }
+        .step-num.active {
+            background: var(--primary);
+            color: white;
+        }
+        .step-num.done {
+            background: var(--success);
+            color: white;
+        }
+        .step-num.pending {
+            background: var(--border);
+            color: var(--text-sec);
+        }
+
+        /* Input styling */
+        .fi {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 14px;
+            color: var(--text);
+            background: #FAFAF8;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+        .fi:focus {
+            border-color: var(--primary-mid);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(45,106,79,0.1);
+        }
+        .fi.error {
+            border-color: var(--error);
+            box-shadow: 0 0 0 3px rgba(220,38,38,0.08);
+        }
+        .fi::placeholder { color: #A8A29E; }
+
+        select.fi {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2378716C' d='M6 8.5L1 3.5h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 36px;
+        }
+
+        /* Label */
+        .fl {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+        .fl .wajib {
+            color: var(--error);
+            margin-left: 2px;
+        }
+        .fl .opsional {
+            color: var(--text-sec);
+            font-weight: 400;
+            font-size: 12px;
+            margin-left: 4px;
+        }
+
+        /* Error message */
+        .err-msg {
+            font-size: 12px;
+            color: var(--error);
+            margin-top: 4px;
+            display: none;
+            align-items: center;
+            gap: 4px;
+        }
+        .err-msg.show { display: flex; }
+
+        /* Karakter counter */
+        .char-count {
+            font-size: 11px;
+            color: var(--text-sec);
+            text-align: right;
+            margin-top: 2px;
+        }
+        .char-count.warn { color: var(--accent); }
+        .char-count.over { color: var(--error); }
+
+        /* Radio card */
+        .radio-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #FAFAF8;
+        }
+        .radio-card:hover {
+            border-color: var(--primary-light);
+            background: var(--primary-pale);
+        }
+        .radio-card.selected {
+            border-color: var(--primary-mid);
+            background: var(--primary-pale);
+            box-shadow: 0 0 0 2px rgba(45,106,79,0.12);
+        }
+        .radio-card input[type="radio"] { display: none; }
+        .radio-dot {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2px solid var(--border);
+            position: relative;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+        .radio-card.selected .radio-dot {
+            border-color: var(--primary-mid);
+        }
+        .radio-card.selected .radio-dot::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border-radius: 50%;
+            background: var(--primary-mid);
+        }
+
+        /* Signature canvas */
+        .sig-canvas {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            cursor: crosshair;
+            touch-action: none;
+            background:
+                linear-gradient(rgba(27,67,50,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(27,67,50,0.03) 1px, transparent 1px);
+            background-size: 20px 20px;
+            background-color: #FDFCFA;
+            transition: border-color 0.2s;
+        }
+        .sig-canvas:hover,
+        .sig-canvas.drawing {
+            border-color: var(--primary-light);
+        }
+        .sig-canvas.has-signature {
+            border-style: solid;
+            border-color: var(--primary-mid);
+        }
+
+        /* Tombol */
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+            color: white;
+            padding: 12px 28px;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(27,67,50,0.25);
+        }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-accent:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(201,149,43,0.3);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text-sec);
+            padding: 10px 20px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-outline:hover {
+            border-color: var(--text-sec);
+            color: var(--text);
+            background: #F5F5F0;
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            padding: 14px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 300px;
+            max-width: 420px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+            animation: toastIn 0.35s ease;
+            transform-origin: right center;
+        }
+        .toast.success { background: #065F46; color: white; }
+        .toast.error { background: #991B1B; color: white; }
+        .toast.info { background: var(--primary); color: white; }
+        .toast.out { animation: toastOut 0.3s ease forwards; }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(100px) scale(0.9); }
+            to { opacity: 1; transform: translateX(0) scale(1); }
+        }
+        @keyframes toastOut {
+            to { opacity: 0; transform: translateX(100px) scale(0.9); }
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 8000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box {
+            background: var(--card);
+            border-radius: 16px;
+            max-width: 560px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 24px 64px rgba(0,0,0,0.2);
+            animation: modalIn 0.3s ease;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: translateY(30px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Animasi masuk section */
+        .anim-section {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .anim-section.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Loading spinner */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2.5px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* GitHub FAB */
+        .gh-fab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: #24292F;
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+            transition: all 0.25s ease;
+            z-index: 5000;
+        }
+        .gh-fab:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 24px rgba(0,0,0,0.3);
+        }
+
+        /* Garis emas dekoratif */
+        .gold-line {
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            border-radius: 2px;
+        }
+
+        /* Progress bar atas */
+        .progress-track {
+            height: 3px;
+            background: var(--border);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-mid), var(--primary-light));
+            border-radius: 2px;
+            transition: width 0.5s ease;
+        }
+
+        /* Responsif */
+        @media (max-width: 640px) {
+            .fi { padding: 9px 12px; font-size: 13px; }
+            .radio-card { padding: 10px 12px; }
+            .btn-primary, .btn-accent { padding: 11px 20px; font-size: 14px; }
+        }
+
+        /* Prefers reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            .anim-section { opacity: 1; transform: none; transition: none; }
+            .toast { animation: none; }
+            .toast.out { animation: none; opacity: 0; }
+            .modal-box { animation: none; }
+            .spinner { animation-duration: 2s; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #C4C0B8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #A8A29E; }
+    </style>
+</head>
+<body>
+
+    <!-- ========== HEADER PEMERINTAH ========== -->
+    <header class="gov-header relative z-10">
+        <div class="max-w-4xl mx-auto px-4 py-6 flex items-center gap-4">
+            <!-- Logo placeholder -->
+            <div class="w-16 h-16 rounded-full bg-white/10 border-2 border-white/20 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-landmark text-white/80 text-2xl"></i>
+            </div>
+            <div class="text-white">
+                <p class="text-xs tracking-[0.25em] uppercase opacity-70 font-medium">Pemerintah Kota Surakarta</p>
+                <h1 class="text-xl sm:text-2xl font-800 tracking-tight leading-tight mt-0.5">Badan Pendapatan Daerah</h1>
+                <p class="text-xs opacity-60 mt-1"><i class="fas fa-map-marker-alt mr-1"></i>Jl. Adi Sucipto No. 1, Surakarta 57155</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========== PROGRESS BAR ========== -->
+    <div class="progress-track sticky top-0 z-50">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+
+    <!-- ========== KONTEN UTAMA ========== -->
+    <main class="relative z-10 max-w-3xl mx-auto px-4 py-8">
+
+        <!-- Judul Formulir -->
+        <div class="text-center mb-8 anim-section">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-600 tracking-wide uppercase" style="background:var(--primary-pale);color:var(--primary-mid);">
+                <i class="fas fa-file-alt mr-1"></i> Elektronik Formulir
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-800 mt-3" style="color:var(--primary);">Surat Permohonan Mutasi/Pembetulan PBB</h2>
+            <p class="text-sm mt-2" style="color:var(--text-sec);">Silakan isi formulir berikut dengan data yang benar dan lengkap. Bidang bertanda <span style="color:var(--error);">*</span> wajib diisi.</p>
+            <div class="gold-line w-32 mx-auto mt-4"></div>
+        </div>
+
+        <!-- Langkah indikator -->
+        <div class="flex items-center justify-center gap-2 sm:gap-4 mb-8 anim-section flex-wrap">
+            <div class="flex items-center gap-2">
+                <div class="step-num active" id="stepInd1">1</div>
+                <span class="text-xs font-600 hidden sm:inline" style="color:var(--text-sec);">Layanan</span>
+            </div>
+            <div class="w-6 h-px" style="background:var(--border);"></div>
+            <div class="flex items-center gap-2">
+                <div class="step-num pending" id="stepInd2">2</div>
+                <span class="text-xs font-600 hidden sm:inline" style="color:var(--text-sec);">Pemohon</span>
+            </div>
+            <div class="w-6 h-px" style="background:var(--border);"></div>
+            <div class="flex items-center gap-2">
+                <div class="step-num pending" id="stepInd3">3</div>
+                <span class="text-xs font-600 hidden sm:inline" style="color:var(--text-sec);">Objek Pajak</span>
+            </div>
+            <div class="w-6 h-px" style="background:var(--border);"></div>
+            <div class="flex items-center gap-2">
+                <div class="step-num pending" id="stepInd4">4</div>
+                <span class="text-xs font-600 hidden sm:inline" style="color:var(--text-sec);">Tanda Tangan</span>
+            </div>
+        </div>
+
+        <form id="mainForm" novalidate autocomplete="off">
+
+            <!-- ===== SEKSI 1: INFORMASI LAYANAN ===== -->
+            <section class="form-card p-5 sm:p-7 mb-6 anim-section" data-section="1">
+                <div class="flex items-center gap-3 mb-5">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-700" style="background:var(--primary);">
+                        <i class="fas fa-concierge-bell"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-700 text-base" style="color:var(--primary);">Informasi Layanan</h3>
+                        <p class="text-xs" style="color:var(--text-sec);">Jenis pelayanan dan permohonan</p>
+                    </div>
+                </div>
+
+                <!-- Jenis Pelayanan -->
+                <div class="mb-5">
+                    <label class="fl">Jenis Pelayanan <span class="wajib">*</span></label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="radio-card" onclick="selectRadio(this, 'jenisPelayanan')">
+                            <input type="radio" name="jenisPelayanan" value="Kantor">
+                            <div class="radio-dot"></div>
+                            <div>
+                                <span class="font-600 text-sm">Kantor</span>
+                                <p class="text-xs mt-0.5" style="color:var(--text-sec);">Layanan di kantor Bapenda</p>
+                            </div>
+                        </label>
+                        <label class="radio-card" onclick="selectRadio(this, 'jenisPelayanan')">
+                            <input type="radio" name="jenisPelayanan" value="CFD/Safari">
+                            <div class="radio-dot"></div>
+                            <div>
+                                <span class="font-600 text-sm">CFD / Safari</span>
+                                <p class="text-xs mt-0.5" style="color:var(--text-sec);">Car Free Day atau Safari Pajak</p>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="err-msg" id="errJenisPelayanan"><i class="fas fa-exclamation-circle"></i> Pilih jenis pelayanan</div>
+                </div>
+
+                <!-- Jenis Permohonan -->
+                <div class="mb-5">
+                    <label class="fl">Jenis Permohonan <span class="wajib">*</span></label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="radio-card" onclick="selectRadio(this, 'jenisPermohonan')">
+                            <input type="radio" name="jenisPermohonan" value="Mutasi Objek">
+                            <div class="radio-dot"></div>
+                            <div>
+                                <span class="font-600 text-sm">Mutasi Objek</span>
+                                <p class="text-xs mt-0.5" style="color:var(--text-sec);">Perubahan data objek pajak</p>
+                            </div>
+                        </label>
+                        <label class="radio-card" onclick="selectRadio(this, 'jenisPermohonan')">
+                            <input type="radio" name="jenisPermohonan" value="Pembetulan">
+                            <div class="radio-dot"></div>
+                            <div>
+                                <span class="font-600 text-sm">Pembetulan</span>
+                                <p class="text-xs mt-0.5" style="color:var(--text-sec);">Koreksi data SPPT</p>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="err-msg" id="errJenisPermohonan"><i class="fas fa-exclamation-circle"></i> Pilih jenis permohonan</div>
+                </div>
+
+                <!-- Tanggal Permohonan -->
+                <div>
+                    <label class="fl" for="tglPermohonan">Tanggal Permohonan <span class="wajib">*</span></label>
+                    <input type="date" id="tglPermohonan" class="fi" required>
+                    <p class="text-xs mt-1.5" style="color:var(--text-sec);" id="tglPermohonanDisplay"></p>
+                    <div class="err-msg" id="errTglPermohonan"><i class="fas fa-exclamation-circle"></i> Tanggal permohonan wajib diisi</div>
+                </div>
+            </section>
+
+            <!-- ===== SEKSI 2: DATA PEMOHON ===== -->
+            <section class="form-card p-5 sm:p-7 mb-6 anim-section" data-section="2">
+                <div class="flex items-center gap-3 mb-5">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-700" style="background:var(--primary-mid);">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-700 text-base" style="color:var(--primary);">Data Pemohon</h3>
+                        <p class="text-xs" style="color:var(--text-sec);">Sesuai data identitas (KTP)</p>
+                    </div>
+                </div>
+
+                <!-- Nama Pemohon -->
+                <div class="mb-5">
+                    <label class="fl" for="namaPemohon">Nama Pemohon <span class="wajib">*</span></label>
+                    <input type="text" id="namaPemohon" class="fi" placeholder="Nama lengkap sesuai KTP" maxlength="100" required>
+                    <div class="err-msg" id="errNamaPemohon"><i class="fas fa-exclamation-circle"></i> Nama pemohon wajib diisi</div>
+                </div>
+
+                <!-- Alamat Pemohon -->
+                <div class="mb-5">
+                    <label class="fl" for="alamatPemohon">Alamat Pemohon <span class="wajib">*</span></label>
+                    <textarea id="alamatPemohon" class="fi" rows="2" placeholder="Alamat lengkap sesuai KTP" maxlength="200" required style="resize:vertical;min-height:60px;"></textarea>
+                    <div class="char-count" id="ccAlamatPemohon">0 / 200</div>
+                    <div class="err-msg" id="errAlamatPemohon"><i class="fas fa-exclamation-circle"></i> Alamat pemohon wajib diisi</div>
+                </div>
+
+                <!-- Nomor Telepon -->
+                <div>
+                    <label class="fl" for="noTelp">Nomor Telp. / Handphone <span class="wajib">*</span></label>
+                    <div class="flex items-center gap-0">
+                        <span class="inline-flex items-center px-3 h-[42px] rounded-l-lg text-sm font-600 border border-r-0" style="background:#F0EEEA;border-color:var(--border);color:var(--text-sec);">+62</span>
+                        <input type="tel" id="noTelp" class="fi rounded-l-none" placeholder="8123456789" maxlength="13" required>
+                    </div>
+                    <div class="err-msg" id="errNoTelp"><i class="fas fa-exclamation-circle"></i> Nomor telepon tidak valid</div>
+                </div>
+            </section>
+
+            <!-- ===== SEKSI 3: DATA OBJEK PAJAK ===== -->
+            <section class="form-card p-5 sm:p-7 mb-6 anim-section" data-section="3">
+                <div class="flex items-center gap-3 mb-5">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-700" style="background:var(--primary-light);">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-700 text-base" style="color:var(--primary);">Data Objek Pajak</h3>
+                        <p class="text-xs" style="color:var(--text-sec);">Data lokasi dan SPPT objek pajak</p>
+                    </div>
+                </div>
+
+                <!-- Alamat Objek -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                    <div class="sm:col-span-3">
+                        <label class="fl" for="jalan">Jalan <span class="wajib">*</span></label>
+                        <input type="text" id="jalan" class="fi" placeholder="Nama jalan objek pajak" maxlength="30" required>
+                        <div class="char-count" id="ccJalan">0 / 30</div>
+                        <div class="err-msg" id="errJalan"><i class="fas fa-exclamation-circle"></i> Jalan wajib diisi (maks 30 karakter)</div>
+                    </div>
+                    <div>
+                        <label class="fl" for="rt">RT <span class="wajib">*</span></label>
+                        <input type="text" id="rt" class="fi" placeholder="001" maxlength="3" required>
+                        <div class="err-msg" id="errRT"><i class="fas fa-exclamation-circle"></i> RT harus 3 angka</div>
+                    </div>
+                    <div>
+                        <label class="fl" for="rw">RW <span class="wajib">*</span></label>
+                        <input type="text" id="rw" class="fi" placeholder="001" maxlength="3" required>
+                        <div class="err-msg" id="errRW"><i class="fas fa-exclamation-circle"></i> RW harus 3 angka</div>
+                    </div>
+                    <div>
+                        <label class="fl" for="kelurahan">Kelurahan <span class="wajib">*</span></label>
+                        <select id="kelurahan" class="fi" required>
+                            <option value="">-- Pilih Kecamatan dulu --</option>
+                        </select>
+                        <div class="err-msg" id="errKelurahan"><i class="fas fa-exclamation-circle"></i> Kelurahan wajib dipilih</div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="fl" for="kecamatan">Kecamatan <span class="wajib">*</span></label>
+                    <select id="kecamatan" class="fi" required>
+                        <option value="">-- Pilih Kecamatan --</option>
+                    </select>
+                    <div class="err-msg" id="errKecamatan"><i class="fas fa-exclamation-circle"></i> Kecamatan wajib dipilih</div>
+                </div>
+
+                <div class="gold-line w-full my-5"></div>
+
+                <!-- Data SPPT -->
+                <div class="mb-4">
+                    <label class="fl" for="noSPPT">Nomor SPPT <span class="wajib">*</span></label>
+                    <input type="text" id="noSPPT" class="fi" placeholder="33.72.010.000.000.0000.0" maxlength="24" required style="font-family:monospace;font-size:15px;letter-spacing:0.5px;">
+                    <p class="text-xs mt-1" style="color:var(--text-sec);">Format: 33.72.010.000.000.0000.0 — Kode Kecamatan otomatis terisi saat memilih kecamatan</p>
+                    <div class="err-msg" id="errNoSPPT"><i class="fas fa-exclamation-circle"></i> Nomor SPPT tidak sesuai format (18 digit)</div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="fl" for="pbbTahun">PBB Terutang Tahun <span class="wajib">*</span></label>
+                        <input type="text" id="pbbTahun" class="fi" placeholder="2024" maxlength="4" required>
+                        <div class="err-msg" id="errPbbTahun"><i class="fas fa-exclamation-circle"></i> Tahun tidak valid (1900–2099)</div>
+                    </div>
+                    <div>
+                        <label class="fl" for="pbbJumlah">Jumlah PBB Terutang <span class="wajib">*</span></label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-600" style="color:var(--text-sec);">Rp</span>
+                            <input type="text" id="pbbJumlah" class="fi pl-10" placeholder="0" required style="font-family:monospace;">
+                        </div>
+                        <div class="err-msg" id="errPbbJumlah"><i class="fas fa-exclamation-circle"></i> Jumlah PBB wajib diisi</div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="fl" for="tglTerimaSPPT">Tanggal Terima SPPT <span class="opsional">(opsional)</span></label>
+                    <input type="date" id="tglTerimaSPPT" class="fi">
+                    <p class="text-xs mt-1.5" style="color:var(--text-sec);" id="tglTerimaSPPTDisplay"></p>
+                </div>
+
+                <div>
+                    <label class="fl" for="alasan">Alasan Mengajukan Permohonan <span class="wajib">*</span></label>
+                    <textarea id="alasan" class="fi" rows="3" placeholder="Jelaskan alasan Anda mengajukan permohonan ini..." maxlength="200" required style="resize:vertical;min-height:72px;"></textarea>
+                    <div class="char-count" id="ccAlasan">0 / 200</div>
+                    <div class="err-msg" id="errAlasan"><i class="fas fa-exclamation-circle"></i> Alasan wajib diisi (maks 200 karakter)</div>
+                </div>
+            </section>
+
+            <!-- ===== SEKSI 4: TANDA TANGAN ===== -->
+            <section class="form-card p-5 sm:p-7 mb-6 anim-section" data-section="4">
+                <div class="flex items-center gap-3 mb-5">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-700" style="background:var(--accent);">
+                        <i class="fas fa-pen-nib"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-700 text-base" style="color:var(--primary);">Tanda Tangan Pemohon</h3>
+                        <p class="text-xs" style="color:var(--text-sec);">Gambar tanda tangan Anda di area bawah</p>
+                    </div>
+                </div>
+
+                <div class="relative mb-3">
+                    <canvas id="signatureCanvas" class="sig-canvas w-full" height="200"></canvas>
+                    <div class="absolute top-3 left-3 text-xs pointer-events-none" style="color:#C4C0B8;" id="sigPlaceholder">
+                        <i class="fas fa-signature mr-1"></i> Tanda tangan di sini
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button type="button" class="btn-outline text-sm" onclick="clearSignature()">
+                        <i class="fas fa-eraser"></i> Hapus Tanda Tangan
+                    </button>
+                    <span class="text-xs" style="color:var(--text-sec);" id="sigStatus">Belum ada tanda tangan</span>
+                </div>
+                <div class="err-msg" id="errSignature"><i class="fas fa-exclamation-circle"></i> Tanda tangan wajib dibubuhkan</div>
+            </section>
+
+            <!-- ===== TOMBOL AKSI ===== -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-12 anim-section">
+                <button type="button" class="btn-primary w-full sm:w-auto justify-center" id="btnGenerate" onclick="generatePDF()">
+                    <i class="fas fa-file-pdf"></i> Generate & Unduh PDF
+                </button>
+                <button type="button" class="btn-outline w-full sm:w-auto justify-center" onclick="resetForm()">
+                    <i class="fas fa-redo-alt"></i> Reset Formulir
+                </button>
+            </div>
+
+        </form>
+    </main>
+
+    <!-- ========== FOOTER ========== -->
+    <footer class="relative z-10 text-center py-6 px-4 border-t" style="border-color:var(--border);background:rgba(255,255,255,0.5);">
+        <p class="text-xs" style="color:var(--text-sec);">
+            <i class="fas fa-shield-alt mr-1"></i>
+            Badan Pendapatan Daerah Kota Surakarta &mdash; Sistem e-Form PBB v1.0
+        </p>
+        <p class="text-xs mt-1" style="color:#A8A29E;">Data yang Anda masukkan hanya diproses di perangkat Anda dan tidak dikirim ke server manapun.</p>
+    </footer>
+
+    <!-- ========== GITHUB FAB ========== -->
+    <button class="gh-fab" onclick="openGithubModal()" aria-label="Deploy ke GitHub Pages" title="Deploy ke GitHub Pages">
+        <i class="fab fa-github"></i>
+    </button>
+
+    <!-- ========== MODAL GITHUB ========== -->
+    <div class="modal-overlay" id="githubModal">
+        <div class="modal-box">
+            <div class="p-6 border-b" style="border-color:var(--border);">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:#24292F;color:white;">
+                            <i class="fab fa-github text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-700 text-base">Deploy ke GitHub Pages</h3>
+                            <p class="text-xs" style="color:var(--text-sec);">Host formulir ini secara gratis</p>
+                        </div>
+                    </div>
+                    <button onclick="closeGithubModal()" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 transition-colors" style="color:var(--text-sec);">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6 space-y-5">
+                <!-- Langkah 1 -->
+                <div class="flex gap-3">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-700 flex-shrink-0 mt-0.5" style="background:var(--primary);">1</div>
+                    <div>
+                        <p class="font-600 text-sm">Buat Repository Baru</p>
+                        <p class="text-xs mt-1" style="color:var(--text-sec);">Buat repository kosong (tanpa README) di GitHub.</p>
+                        <a href="https://github.com/new" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-xs font-600 mt-2 px-3 py-1.5 rounded-md transition-colors" style="background:var(--primary-pale);color:var(--primary-mid);">
+                            <i class="fab fa-github"></i> Buat Repository
+                        </a>
+                    </div>
+                </div>
+                <!-- Langkah 2 -->
+                <div class="flex gap-3">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-700 flex-shrink-0 mt-0.5" style="background:var(--primary-mid);">2</div>
+                    <div>
+                        <p class="font-600 text-sm">Upload File HTML</p>
+                        <p class="text-xs mt-1" style="color:var(--text-sec);">Salin kode sumber lalu upload ke repository sebagai <code class="px-1.5 py-0.5 rounded text-xs" style="background:#F0EEEA;">index.html</code></p>
+                        <button type="button" onclick="copySourceCode()" class="btn-accent text-xs mt-2 py-1.5 px-3" id="btnCopySource">
+                            <i class="fas fa-copy"></i> Salin Kode Sumber
+                        </button>
+                    </div>
+                </div>
+                <!-- Langkah 3 -->
+                <div class="flex gap-3">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-700 flex-shrink-0 mt-0.5" style="background:var(--primary-light);">3</div>
+                    <div>
+                        <p class="font-600 text-sm">Aktifkan GitHub Pages</p>
+                        <p class="text-xs mt-1" style="color:var(--text-sec);">Buka <strong>Settings &rarr; Pages</strong>, pilih branch <code class="px-1 py-0.5 rounded text-xs" style="background:#F0EEEA;">main</code> dan folder <code class="px-1 py-0.5 rounded text-xs" style="background:#F0EEEA;">/(root)</code>, lalu klik Save.</p>
+                    </div>
+                </div>
+                <!-- Langkah 4 -->
+                <div class="flex gap-3">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-700 flex-shrink-0 mt-0.5" style="background:var(--accent);">4</div>
+                    <div>
+                        <p class="font-600 text-sm">Selesai!</p>
+                        <p class="text-xs mt-1" style="color:var(--text-sec);">Formulir Anda dapat diakses di <code class="px-1 py-0.5 rounded text-xs" style="background:#F0EEEA;">https://[username].github.io/[repo]/</code></p>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 border-t text-center" style="border-color:var(--border);">
+                <button type="button" onclick="closeGithubModal()" class="btn-outline text-sm">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== TOAST CONTAINER ========== -->
+    <div class="toast-container" id="toastContainer"></div>
+
+
+    <!-- ========== JAVASCRIPT ========== -->
+    <script>
+    (function() {
+        'use strict';
+
+        /* ============================
+           DATA KECAMATAN & KELURAHAN
+           ============================ */
+        const kecamatanKelurahan = {
+            "Banjarsari": ["Banjarsari", "Banyuanyar", "Gilingan", "Joglo", "Kadipiro", "Keprabon", "Kestalan", "Ketelan", "Manahan", "Mangkubumen", "Nusukan", "Punggawan", "Setabelan", "Sumber", "Timuran"],
+            "Jebres": ["Gandekan", "Jagalan", "Jebres", "Kepatihan Kulon", "Kepatihan Wetan", "Mojosongo", "Pucang Sawit", "Purwodiningratan", "Sewu", "Sudiroprajan", "Tegalharjo"],
+            "Laweyan": ["Bumi", "Jajar", "Karangasem", "Kerten", "Laweyan", "Pajang", "Panularan", "Penumping", "Purwosari", "Sondakan", "Sriwedari"],
+            "Pasar Kliwon": ["Baluwarti", "Gajahan", "Joyosuran", "Kampung Baru", "Kauman", "Kedunglumbu", "Mojo", "Pasar Kliwon", "Sangkrah", "Semanggi"],
+            "Serengan": ["Danukusuman", "Jayengan", "Joyotakan", "Kemlayan", "Kratonan", "Serengan", "Tipes"]
+        };
+
+        // Kode Kecamatan untuk auto-fill SPPT
+        const kecamatanCodes = {
+            "Banjarsari": "050",
+            "Jebres": "040",
+            "Laweyan": "010",
+            "Pasar Kliwon": "030",
+            "Serengan": "020"
+        };
+
+        // Nama bulan Indonesia
+        const bulanID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+        /* ============================
+           INISIALISASI
+           ============================ */
+        document.addEventListener('DOMContentLoaded', function() {
+            // Isi dropdown kecamatan
+            const kecSelect = document.getElementById('kecamatan');
+            Object.keys(kecamatanKelurahan).sort().forEach(function(k) {
+                const opt = document.createElement('option');
+                opt.value = k;
+                opt.textContent = k;
+                kecSelect.appendChild(opt);
+            });
+
+            // Set tanggal hari ini sebagai default
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            document.getElementById('tglPermohonan').value = yyyy + '-' + mm + '-' + dd;
+            updateTanggalDisplay('tglPermohonan', 'tglPermohonanDisplay');
+
+            // Inisialisasi canvas tanda tangan
+            initSignature();
+
+            // Animasi masuk section
+            const sections = document.querySelectorAll('.anim-section');
+            const observer = new IntersectionObserver(function(entries) {
+                entries.forEach(function(entry, i) {
+                    if (entry.isIntersecting) {
+                        setTimeout(function() {
+                            entry.target.classList.add('visible');
+                        }, i * 80);
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1 });
+            sections.forEach(function(s) { observer.observe(s); });
+
+            // Event listeners
+            setupEventListeners();
+            updateProgress();
+        });
+
+        /* ============================
+           EVENT LISTENERS
+           ============================ */
+        function setupEventListeners() {
+            // Kecamatan change → isi kelurahan + auto-fill SPPT
+            document.getElementById('kecamatan').addEventListener('change', function() {
+                const val = this.value;
+                const kelSelect = document.getElementById('kelurahan');
+                kelSelect.innerHTML = '';
+                if (val && kecamatanKelurahan[val]) {
+                    const defOpt = document.createElement('option');
+                    defOpt.value = '';
+                    defOpt.textContent = '-- Pilih Kelurahan --';
+                    kelSelect.appendChild(defOpt);
+                    kecamatanKelurahan[val].forEach(function(k) {
+                        const opt = document.createElement('option');
+                        opt.value = k;
+                        opt.textContent = k;
+                        kelSelect.appendChild(opt);
+                    });
+                    // Auto-fill kode kecamatan di SPPT
+                    const spptInput = document.getElementById('noSPPT');
+                    const currentVal = spptInput.value.replace(/\D/g, '');
+                    if (currentVal.length < 8) {
+                        spptInput.value = '33.72.' + kecamatanCodes[val] + '.';
+                    } else if (currentVal.length >= 8) {
+                        // Ganti segmen kecamatan jika user sudah mengetik lebih
+                        const afterKec = currentVal.substring(7);
+                        spptInput.value = '33.72.' + kecamatanCodes[val] + '.' + formatSPPTDigits(afterKec, 11);
+                    }
+                } else {
+                    const defOpt = document.createElement('option');
+                    defOpt.value = '';
+                    defOpt.textContent = '-- Pilih Kecamatan dulu --';
+                    kelSelect.appendChild(defOpt);
+                }
+                updateProgress();
+            });
+
+            // Tanggal permohonan
+            document.getElementById('tglPermohonan').addEventListener('change', function() {
+                updateTanggalDisplay('tglPermohonan', 'tglPermohonanDisplay');
+                updateProgress();
+            });
+
+            // Tanggal terima SPPT
+            document.getElementById('tglTerimaSPPT').addEventListener('change', function() {
+                updateTanggalDisplay('tglTerimaSPPT', 'tglTerimaSPPTDisplay');
+            });
+
+            // SPPT number formatting
+            document.getElementById('noSPPT').addEventListener('input', function(e) {
+                let digits = this.value.replace(/\D/g, '').substring(0, 18);
+                this.value = formatSPPTDigits(digits, 18);
+                clearError('errNoSPPT', this);
+                updateProgress();
+            });
+
+            // RT formatting (3 angka, padding nol)
+            document.getElementById('rt').addEventListener('input', function() {
+                let v = this.value.replace(/\D/g, '').substring(0, 3);
+                this.value = v.padStart(3, '0');
+                clearError('errRT', this);
+                updateProgress();
+            });
+
+            // RW formatting (3 angka, padding nol)
+            document.getElementById('rw').addEventListener('input', function() {
+                let v = this.value.replace(/\D/g, '').substring(0, 3);
+                this.value = v.padStart(3, '0');
+                clearError('errRW', this);
+                updateProgress();
+            });
+
+            // Tahun PBB (4 digit angka)
+            document.getElementById('pbbTahun').addEventListener('input', function() {
+                this.value = this.value.replace(/\D/g, '').substring(0, 4);
+                clearError('errPbbTahun', this);
+                updateProgress();
+            });
+
+            // Jumlah PBB (currency formatting)
+            document.getElementById('pbbJumlah').addEventListener('input', function() {
+                let raw = this.value.replace(/\D/g, '');
+                if (raw === '') { this.value = ''; }
+                else { this.value = parseInt(raw, 10).toLocaleString('id-ID'); }
+                clearError('errPbbJumlah', this);
+                updateProgress();
+            });
+
+            // No Telp (hanya angka)
+            document.getElementById('noTelp').addEventListener('input', function() {
+                this.value = this.value.replace(/\D/g, '').substring(0, 13);
+                clearError('errNoTelp', this);
+                updateProgress();
+            });
+
+            // Jalan character counter
+            document.getElementById('jalan').addEventListener('input', function() {
+                updateCharCount('jalan', 'ccJalan', 30);
+                clearError('errJalan', this);
+                updateProgress();
+            });
+
+            // Alamat character counter
+            document.getElementById('alamatPemohon').addEventListener('input', function() {
+                updateCharCount('alamatPemohon', 'ccAlamatPemohon', 200);
+                clearError('errAlamatPemohon', this);
+                updateProgress();
+            });
+
+            // Alasan character counter
+            document.getElementById('alasan').addEventListener('input', function() {
+                updateCharCount('alasan', 'ccAlasan', 200);
+                clearError('errAlasan', this);
+                updateProgress();
+            });
+
+            // Nama pemohon
+            document.getElementById('namaPemohon').addEventListener('input', function() {
+                clearError('errNamaPemohon', this);
+                updateProgress();
+            });
+
+            // Kelurahan
+            document.getElementById('kelurahan').addEventListener('change', function() {
+                clearError('errKelurahan', this);
+                updateProgress();
+            });
+        }
+
+        /* ============================
+           FORMAT HELPER
+           ============================ */
+        // Format digit SPPT dengan titik pemisah
+        function formatSPPTDigits(digits, maxLen) {
+            digits = digits.substring(0, maxLen);
+            const segments = [2, 2, 3, 3, 3, 4, 1];
+            let result = '';
+            let pos = 0;
+            segments.forEach(function(len, i) {
+                const seg = digits.substring(pos, pos + len);
+                if (seg) result += (result ? '.' : '') + seg;
+                pos += len;
+            });
+            return result;
+        }
+
+        // Format tanggal ke Indonesian
+        function formatTanggalID(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return '';
+            const d = parseInt(parts[2], 10);
+            const m = parseInt(parts[1], 10) - 1;
+            const y = parts[0];
+            if (m < 0 || m > 11) return '';
+            return String(d).padStart(2, '0') + ' ' + bulanID[m] + ' ' + y;
+        }
+
+        // Update tampilan tanggal
+        function updateTanggalDisplay(inputId, displayId) {
+            const val = document.getElementById(inputId).value;
+            const el = document.getElementById(displayId);
+            if (val) {
+                el.innerHTML = '<i class="fas fa-calendar-check mr-1"></i>' + formatTanggalID(val);
+            } else {
+                el.textContent = '';
+            }
+        }
+
+        // Format angka ke Rupiah
+        function formatRupiah(num) {
+            if (!num && num !== 0) return 'Rp 0';
+            return 'Rp ' + parseInt(num, 10).toLocaleString('id-ID');
+        }
+
+        // Update character counter
+        function updateCharCount(inputId, countId, max) {
+            const len = document.getElementById(inputId).value.length;
+            const el = document.getElementById(countId);
+            el.textContent = len + ' / ' + max;
+            el.className = 'char-count';
+            if (len >= max) el.classList.add('over');
+            else if (len >= max * 0.85) el.classList.add('warn');
+        }
+
+        /* ============================
+           RADIO CARD SELECTION
+           ============================ */
+        function selectRadio(card, name) {
+            // Hapus selected dari sibling
+            const parent = card.parentElement;
+            parent.querySelectorAll('.radio-card').forEach(function(c) {
+                c.classList.remove('selected');
+            });
+            card.classList.add('selected');
+            card.querySelector('input[type="radio"]').checked = true;
+            // Clear error
+            const errId = name === 'jenisPelayanan' ? 'errJenisPelayanan' : 'errJenisPermohonan';
+            document.getElementById(errId).classList.remove('show');
+            updateProgress();
+        }
+        // Expose ke global
+        window.selectRadio = selectRadio;
+
+        /* ============================
+           ERROR HANDLING
+           ============================ */
+        function showError(errId, inputEl) {
+            document.getElementById(errId).classList.add('show');
+            if (inputEl) inputEl.classList.add('error');
+        }
+        function clearError(errId, inputEl) {
+            document.getElementById(errId).classList.remove('show');
+            if (inputEl) inputEl.classList.remove('error');
+        }
+
+        /* ============================
+           PROGRESS TRACKING
+           ============================ */
+        function updateProgress() {
+            let filled = 0;
+            const total = 4;
+
+            // Seksi 1: Layanan
+            const s1 = document.querySelector('input[name="jenisPelayanan"]:checked') &&
+                       document.querySelector('input[name="jenisPermohonan"]:checked') &&
+                       document.getElementById('tglPermohonan').value;
+            if (s1) filled++;
+
+            // Seksi 2: Pemohon
+            const s2 = document.getElementById('namaPemohon').value.trim() &&
+                       document.getElementById('alamatPemohon').value.trim() &&
+                       document.getElementById('noTelp').value.trim().length >= 8;
+            if (s2) filled++;
+
+            // Seksi 3: Objek Pajak
+            const s3 = document.getElementById('jalan').value.trim() &&
+                       document.getElementById('rt').value.trim().length === 3 &&
+                       document.getElementById('rw').value.trim().length === 3 &&
+                       document.getElementById('kecamatan').value &&
+                       document.getElementById('kelurahan').value &&
+                       document.getElementById('noSPPT').value.replace(/\D/g, '').length === 18 &&
+                       document.getElementById('pbbTahun').value.trim().length === 4 &&
+                       document.getElementById('pbbJumlah').value.replace(/\D/g, '').length > 0 &&
+                       document.getElementById('alasan').value.trim();
+            if (s3) filled++;
+
+            // Seksi 4: Tanda tangan
+            if (hasSignature) filled++;
+
+            // Update progress bar
+            document.getElementById('progressFill').style.width = ((filled / total) * 100) + '%';
+
+            // Update step indicators
+            for (let i = 1; i <= 4; i++) {
+                const el = document.getElementById('stepInd' + i);
+                const isDone = i <= filled;
+                const isActive = i === filled + 1;
+                el.className = 'step-num ' + (isDone ? 'done' : (isActive ? 'active' : 'pending'));
+                if (isDone) el.innerHTML = '<i class="fas fa-check text-xs"></i>';
+                else el.textContent = i;
+            }
+        }
+
+        /* ============================
+           SIGNATURE CANVAS
+           ============================ */
+        let sigCtx = null;
+        let isDrawing = false;
+        let hasSignature = false;
+        let lastX = 0, lastY = 0;
+
+        function initSignature() {
+            const canvas = document.getElementById('signatureCanvas');
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = 200 * dpr;
+            canvas.style.height = '200px';
+            sigCtx = canvas.getContext('2d');
+            sigCtx.scale(dpr, dpr);
+            sigCtx.fillStyle = '#FDFCFA';
+            sigCtx.fillRect(0, 0, rect.width, 200);
+            sigCtx.strokeStyle = '#1B4332';
+            sigCtx.lineWidth = 2.5;
+            sigCtx.lineCap = 'round';
+            sigCtx.lineJoin = 'round';
+
+            // Mouse events
+            canvas.addEventListener('mousedown', startDraw);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDraw);
+            canvas.addEventListener('mouseleave', stopDraw);
+
+            // Touch events
+            canvas.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                const touch = e.touches[0];
+                const r = canvas.getBoundingClientRect();
+                startDraw({ offsetX: touch.clientX - r.left, offsetY: touch.clientY - r.top });
+            }, { passive: false });
+            canvas.addEventListener('touchmove', function(e) {
+                e.preventDefault();
+                const touch = e.touches[0];
+                const r = canvas.getBoundingClientRect();
+                draw({ offsetX: touch.clientX - r.left, offsetY: touch.clientY - r.top });
+            }, { passive: false });
+            canvas.addEventListener('touchend', stopDraw);
+        }
+
+        function startDraw(e) {
+            isDrawing = true;
+            lastX = e.offsetX;
+            lastY = e.offsetY;
+            document.getElementById('signatureCanvas').classList.add('drawing');
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            sigCtx.beginPath();
+            sigCtx.moveTo(lastX, lastY);
+            sigCtx.lineTo(e.offsetX, e.offsetY);
+            sigCtx.stroke();
+            lastX = e.offsetX;
+            lastY = e.offsetY;
+
+            if (!hasSignature) {
+                hasSignature = true;
+                document.getElementById('sigPlaceholder').style.display = 'none';
+                document.getElementById('signatureCanvas').classList.add('has-signature');
+                document.getElementById('sigStatus').innerHTML = '<i class="fas fa-check-circle mr-1" style="color:var(--success);"></i>Tanda tangan sudah dibubuhkan';
+                updateProgress();
+            }
+        }
+
+        function stopDraw() {
+            isDrawing = false;
+            document.getElementById('signatureCanvas').classList.remove('drawing');
+        }
+
+        function clearSignature() {
+            const canvas = document.getElementById('signatureCanvas');
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            sigCtx.fillStyle = '#FDFCFA';
+            sigCtx.fillRect(0, 0, rect.width, 200);
+            hasSignature = false;
+            document.getElementById('sigPlaceholder').style.display = '';
+            canvas.classList.remove('has-signature');
+            document.getElementById('sigStatus').textContent = 'Belum ada tanda tangan';
+            clearError('errSignature', null);
+            updateProgress();
+        }
+        window.clearSignature = clearSignature;
+
+        /* ============================
+           VALIDASI FORMULIR
+           ============================ */
+        function validateForm() {
+            let valid = true;
+            let firstError = null;
+
+            // Jenis Pelayanan
+            if (!document.querySelector('input[name="jenisPelayanan"]:checked')) {
+                showError('errJenisPelayanan');
+                if (!firstError) firstError = document.getElementById('errJenisPelayanan');
+                valid = false;
+            }
+
+            // Jenis Permohonan
+            if (!document.querySelector('input[name="jenisPermohonan"]:checked')) {
+                showError('errJenisPermohonan');
+                if (!firstError) firstError = document.getElementById('errJenisPermohonan');
+                valid = false;
+            }
+
+            // Tanggal Permohonan
+            const tglPermohonan = document.getElementById('tglPermohonan');
+            if (!tglPermohonan.value) {
+                showError('errTglPermohonan', tglPermohonan);
+                if (!firstError) firstError = tglPermohonan;
+                valid = false;
+            }
+
+            // Nama Pemohon
+            const nama = document.getElementById('namaPemohon');
+            if (!nama.value.trim()) {
+                showError('errNamaPemohon', nama);
+                if (!firstError) firstError = nama;
+                valid = false;
+            }
+
+            // Alamat Pemohon
+            const alamat = document.getElementById('alamatPemohon');
+            if (!alamat.value.trim()) {
+                showError('errAlamatPemohon', alamat);
+                if (!firstError) firstError = alamat;
+                valid = false;
+            }
+
+            // No Telp
+            const telp = document.getElementById('noTelp');
+            if (telp.value.trim().length < 8) {
+                showError('errNoTelp', telp);
+                if (!firstError) firstError = telp;
+                valid = false;
+            }
+
+            // Jalan
+            const jalan = document.getElementById('jalan');
+            if (!jalan.value.trim()) {
+                showError('errJalan', jalan);
+                if (!firstError) firstError = jalan;
+                valid = false;
+            }
+
+            // RT
+            const rt = document.getElementById('rt');
+            if (rt.value.replace(/\D/g, '').length !== 3) {
+                showError('errRT', rt);
+                if (!firstError) firstError = rt;
+                valid = false;
+            }
+
+            // RW
+            const rw = document.getElementById('rw');
+            if (rw.value.replace(/\D/g, '').length !== 3) {
+                showError('errRW', rw);
+                if (!firstError) firstError = rw;
+                valid = false;
+            }
+
+            // Kecamatan
+            const kec = document.getElementById('kecamatan');
+            if (!kec.value) {
+                showError('errKecamatan', kec);
+                if (!firstError) firstError = kec;
+                valid = false;
+            }
+
+            // Kelurahan
+            const kel = document.getElementById('kelurahan');
+            if (!kel.value) {
+                showError('errKelurahan', kel);
+                if (!firstError) firstError = kel;
+                valid = false;
+            }
+
+            // No SPPT
+            const sppt = document.getElementById('noSPPT');
+            if (sppt.value.replace(/\D/g, '').length !== 18) {
+                showError('errNoSPPT', sppt);
+                if (!firstError) firstError = sppt;
+                valid = false;
+            }
+
+            // PBB Tahun
+            const tahun = document.getElementById('pbbTahun');
+            const tahunVal = parseInt(tahun.value, 10);
+            if (!tahun.value || tahunVal < 1900 || tahunVal > 2099) {
+                showError('errPbbTahun', tahun);
+                if (!firstError) firstError = tahun;
+                valid = false;
+            }
+
+            // PBB Jumlah
+            const jumlah = document.getElementById('pbbJumlah');
+            if (!jumlah.value.replace(/\D/g, '')) {
+                showError('errPbbJumlah', jumlah);
+                if (!firstError) firstError = jumlah;
+                valid = false;
+            }
+
+            // Alasan
+            const alasan = document.getElementById('alasan');
+            if (!alasan.value.trim()) {
+                showError('errAlasan', alasan);
+                if (!firstError) firstError = alasan;
+                valid = false;
+            }
+
+            // Tanda tangan
+            if (!hasSignature) {
+                showError('errSignature');
+                if (!firstError) firstError = document.getElementById('signatureCanvas');
+                valid = false;
+            }
+
+            // Scroll ke error pertama
+            if (firstError) {
+                firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            return valid;
+        }
+
+        /* ============================
+           GENERATE PDF
+           ============================ */
+        function generatePDF() {
+            if (!validateForm()) {
+                showToast('Mohon lengkapi semua bidang yang wajib diisi.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btnGenerate');
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner"></div> Membuat PDF...';
+
+            // Delay sedikit agar UI terupdate
+            setTimeout(function() {
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF('p', 'mm', 'a4');
+                    const pw = 210; // page width
+                    const ml = 25;  // margin left
+                    const mr = 20;  // margin right
+                    const cw = pw - ml - mr; // content width
+                    let y = 20;
+
+                    // ---- HEADER ----
+                    doc.setFontSize(13);
+                    doc.setFont('helvetica', 'bold');
+                    doc.text('PEMERINTAH KOTA SURAKARTA', pw / 2, y, { align: 'center' });
+                    y += 6;
+                    doc.setFontSize(14);
+                    doc.text('BADAN PENDAPATAN DAERAH', pw / 2, y, { align: 'center' });
+                    y += 5;
+                    doc.setFontSize(8);
+                    doc.setFont('helvetica', 'normal');
+                    doc.text('Jl. Adi Sucipto No. 1, Surakarta 57155', pw / 2, y, { align: 'center' });
+                    y += 4;
+                    doc.text('Telp. (0271) 714080, Fax. (0271) 714080', pw / 2, y, { align: 'center' });
+                    y += 6;
+
+                    // Garis ganda
+                    doc.setLineWidth(0.8);
+                    doc.line(ml, y, pw - mr, y);
+                    doc.setLineWidth(0.3);
+                    doc.line(ml, y + 1.5, pw - mr, y + 1.5);
+                    y += 8;
+
+                    // ---- JUDUL SURAT ----
+                    doc.setFontSize(14);
+                    doc.setFont('helvetica', 'bold');
+                    doc.text('SURAT PERMOHONAN', pw / 2, y, { align: 'center' });
+                    y += 7;
+                    doc.text('MUTASI / PEMBETULAN', pw / 2, y, { align: 'center' });
+                    y += 7;
+                    doc.setFontSize(13);
+                    doc.text('PAJAK BUMI DAN BANGUNAN', pw / 2, y, { align: 'center' });
+                    y += 8;
+
+                    // Garis tipis
+                    doc.setLineWidth(0.2);
+                    doc.line(ml, y, pw - mr, y);
+                    y += 8;
+
+                    // ---- DATA PEMOHON ----
+                    doc.setFontSize(11);
+                    doc.setFont('helvetica', 'normal');
+                    doc.text('Yang bertanda tangan di bawah ini:', ml, y);
+                    y += 8;
+
+                    const namaPemohon = document.getElementById('namaPemohon').value.trim();
+                    const alamatPemohon = document.getElementById('alamatPemohon').value.trim();
+                    const noTelp = document.getElementById('noTelp').value.trim();
+
+                    y = pdfRow(doc, 'Nama', ':', namaPemohon, ml, cw, y);
+                    y = pdfRowMulti(doc, 'Alamat', ':', alamatPemohon, ml, cw, y);
+                    y = pdfRow(doc, 'No. Telp/HP', ':', '+62' + noTelp, ml, cw, y);
+                    y += 6;
+
+                    // ---- DATA PERMOHONAN ----
+                    doc.text('Dengan ini mengajukan permohonan:', ml, y);
+                    y += 8;
+
+                    const jenisPelayanan = document.querySelector('input[name="jenisPelayanan"]:checked').value;
+                    const jenisPermohonan = document.querySelector('input[name="jenisPermohonan"]:checked').value;
+                    const tglPermohonan = formatTanggalID(document.getElementById('tglPermohonan').value);
+
+                    y = pdfRow(doc, 'Jenis Pelayanan', ':', jenisPelayanan, ml, cw, y);
+                    y = pdfRow(doc, 'Jenis Permohonan', ':', jenisPermohonan, ml, cw, y);
+                    y = pdfRow(doc, 'Tanggal Permohonan', ':', tglPermohonan, ml, cw, y);
+                    y += 6;
+
+                    // ---- DATA OBJEK PAJAK ----
+                    doc.text('Terhadap Objek Pajak:', ml, y);
+                    y += 8;
+
+                    const jalan = document.getElementById('jalan').value.trim();
+                    const rt = document.getElementById('rt').value;
+                    const rw = document.getElementById('rw').value;
+                    const kelurahan = document.getElementById('kelurahan').value;
+                    const kecamatan = document.getElementById('kecamatan').value;
+                    const alamatObjek = 'Jl. ' + jalan + ', RT ' + rt + '/RW ' + rw + ', Kel. ' + kelurahan + ', Kec. ' + kecamatan;
+
+                    y = pdfRowMulti(doc, 'Alamat Objek', ':', alamatObjek, ml, cw, y);
+
+                    const noSPPT = document.getElementById('noSPPT').value;
+                    y = pdfRow(doc, 'Nomor SPPT', ':', noSPPT, ml, cw, y);
+
+                    const pbbTahun = document.getElementById('pbbTahun').value;
+                    y = pdfRow(doc, 'PBB Terutang Tahun', ':', pbbTahun, ml, cw, y);
+
+                    const pbbRaw = document.getElementById('pbbJumlah').value.replace(/\D/g, '');
+                    const pbbFormatted = formatRupiah(pbbRaw);
+                    y = pdfRow(doc, 'Jumlah PBB Terutang', ':', pbbFormatted, ml, cw, y);
+
+                    const tglTerima = document.getElementById('tglTerimaSPPT').value;
+                    if (tglTerima) {
+                        y = pdfRow(doc, 'Tanggal Terima SPPT', ':', formatTanggalID(tglTerima), ml, cw, y);
+                    }
+                    y += 6;
+
+                    // ---- ALASAN ----
+                    const alasan = document.getElementById('alasan').value.trim();
+                    doc.text('Alasan mengajukan permohonan:', ml, y);
+                    y += 7;
+                    doc.setFont('helvetica', 'italic');
+                    const alasanLines = doc.splitTextToSize('"' + alasan + '"', cw - 5);
+                    doc.text(alasanLines, ml + 5, y);
+                    y += alasanLines.length * 5 + 10;
+
+                    // ---- TANDA TANGAN ----
+                    // Cek apakah perlu halaman baru
+                    if (y > 240) {
+                        doc.addPage();
+                        y = 30;
+                    }
+
+                    doc.setFont('helvetica', 'normal');
+                    const tglSekarang = formatTanggalID(new Date().toISOString().split('T')[0]);
+                    doc.text('Surakarta, ' + tglSekarang, pw - mr - 60, y);
+                    y += 5;
+                    doc.text('Pemohon,', pw - mr - 60, y);
+                    y += 25;
+
+                    // Embed tanda tangan dari canvas
+                    const sigCanvas = document.getElementById('signatureCanvas');
+                    const sigData = sigCanvas.toDataURL('image/png');
+                    const sigW = 50;
+                    const sigH = 20;
+                    doc.addImage(sigData, 'PNG', pw - mr - 60, y - 22, sigW, sigH);
+
+                    y += 5;
+                    doc.setFont('helvetica', 'bold');
+                    doc.text(namaPemohon, pw - mr - 60, y);
+
+                    // ---- FOOTER ----
+                    const pageCount = doc.internal.getNumberOfPages();
+                    for (let p = 1; p <= pageCount; p++) {
+                        doc.setPage(p);
+                        doc.setFontSize(7);
+                        doc.setFont('helvetica', 'normal');
+                        doc.setTextColor(150);
+                        doc.text('e-Form PBB Badan Pendapatan Daerah Kota Surakarta', pw / 2, 290, { align: 'center' });
+                        doc.setTextColor(0);
+                    }
+
+                    // Download
+                    const filename = 'Surat_Permohonan_PBB_' + namaPemohon.replace(/\s+/g, '_') + '_' + document.getElementById('tglPermohonan').value + '.pdf';
+                    doc.save(filename);
+
+                    showToast('PDF berhasil dibuat dan diunduh!', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Terjadi kesalahan saat membuat PDF: ' + err.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-file-pdf"></i> Generate & Unduh PDF';
+                }
+            }, 400);
+        }
+        window.generatePDF = generatePDF;
+
+        // Baris PDF sederhana (label : value)
+        function pdfRow(doc, label, separator, value, ml, cw, y) {
+            doc.setFont('helvetica', 'normal');
+            doc.text(label, ml, y);
+            const labelW = doc.getTextWidth(label);
+            doc.text(separator, ml + labelW + 1, y);
+            doc.setFont('helvetica', 'bold');
+            doc.text(value, ml + labelW + doc.getTextWidth(separator) + 3, y);
+            doc.setFont('helvetica', 'normal');
+            return y + 6;
+        }
+
+        // Baris PDF multi-line (untuk alamat panjang)
+        function pdfRowMulti(doc, label, separator, value, ml, cw, y) {
+            doc.setFont('helvetica', 'normal');
+            doc.text(label, ml, y);
+            const labelW = doc.getTextWidth(label);
+            const sepW = doc.getTextWidth(separator);
+            const valStartX = ml + labelW + sepW + 3;
+            const valMaxW = cw - labelW - sepW - 3;
+
+            const lines = doc.splitTextToSize(value, valMaxW);
+            doc.setFont('helvetica', 'bold');
+            doc.text(lines[0], valStartX, y);
+            for (let i = 1; i < lines.length; i++) {
+                y += 5;
+                doc.text(lines[i], valStartX, y);
+            }
+            doc.setFont('helvetica', 'normal');
+            return y + 6;
+        }
+
+        /* ============================
+           RESET FORMULIR
+           ============================ */
+        function resetForm() {
+            // Reset radio
+            document.querySelectorAll('.radio-card').forEach(function(c) {
+                c.classList.remove('selected');
+                c.querySelector('input[type="radio"]').checked = false;
+            });
+
+            // Reset text inputs
+            ['namaPemohon', 'alamatPemohon', 'noTelp', 'jalan', 'rt', 'rw', 'noSPPT', 'pbbTahun', 'pbbJumlah', 'alasan'].forEach(function(id) {
+                document.getElementById(id).value = '';
+                document.getElementById(id).classList.remove('error');
+            });
+
+            // Reset tanggal
+            const today = new Date();
+            document.getElementById('tglPermohonan').value = today.toISOString().split('T')[0];
+            document.getElementById('tglTerimaSPPT').value = '';
+            updateTanggalDisplay('tglPermohonan', 'tglPermohonanDisplay');
+            document.getElementById('tglTerimaSPPTDisplay').textContent = '';
+
+            // Reset selects
+            document.getElementById('kecamatan').value = '';
+            document.getElementById('kelurahan').innerHTML = '<option value="">-- Pilih Kecamatan dulu --</option>';
+
+            // Reset character counters
+            ['ccAlamatPemohon', 'ccJalan', 'ccAlasan'].forEach(function(id) {
+                const el = document.getElementById(id);
+                const max = id === 'ccJalan' ? 30 : 200;
+                el.textContent = '0 / ' + max;
+                el.className = 'char-count';
+            });
+
+            // Reset errors
+            document.querySelectorAll('.err-msg').forEach(function(e) { e.classList.remove('show'); });
+
+            // Reset signature
+            clearSignature();
+
+            // Reset progress
+            updateProgress();
+
+            // Scroll ke atas
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            showToast('Formulir telah direset.', 'info');
+        }
+        window.resetForm = resetForm;
+
+        /* ============================
+           TOAST NOTIFICATION
+           ============================ */
+        function showToast(message, type) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'toast ' + (type || 'info');
+
+            let icon = 'info-circle';
+            if (type === 'success') icon = 'check-circle';
+            else if (type === 'error') icon = 'exclamation-triangle';
+
+            toast.innerHTML = '<i class="fas fa-' + icon + '"></i><span>' + message + '</span>';
+            container.appendChild(toast);
+
+            setTimeout(function() {
+                toast.classList.add('out');
+                setTimeout(function() { toast.remove(); }, 300);
+            }, 4000);
+        }
+
+        /* ============================
+           GITHUB MODAL
+           ============================ */
+        function openGithubModal() {
+            document.getElementById('githubModal').classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+        window.openGithubModal = openGithubModal;
+
+        function closeGithubModal() {
+            document.getElementById('githubModal').classList.remove('show');
+            document.body.style.overflow = '';
+        }
+        window.closeGithubModal = closeGithubModal;
+
+        // Tutup modal saat klik overlay
+        document.getElementById('githubModal').addEventListener('click', function(e) {
+            if (e.target === this) closeGithubModal();
+        });
+
+        // Salin kode sumber
+        function copySourceCode() {
+            const btn = document.getElementById('btnCopySource');
+            const source = document.documentElement.outerHTML;
+            navigator.clipboard.writeText('<!DOCTYPE html>\n' + source).then(function() {
+                btn.innerHTML = '<i class="fas fa-check"></i> Tersalin!';
+                btn.style.background = '#16A34A';
+                showToast('Kode sumber berhasil disalin ke clipboard.', 'success');
+                setTimeout(function() {
+                    btn.innerHTML = '<i class="fas fa-copy"></i> Salin Kode Sumber';
+                    btn.style.background = '';
+                }, 2500);
+            }).catch(function() {
+                showToast('Gagal menyalin. Coba gunakan Ctrl+U lalu salin manual.', 'error');
+            });
+        }
+        window.copySourceCode = copySourceCode;
+
+        // Keyboard: Escape tutup modal
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeGithubModal();
+        });
+
+    })();
+    </script>
+
+</body>
+</html>
